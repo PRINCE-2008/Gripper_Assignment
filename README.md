@@ -68,4 +68,75 @@ I added and configured the required missing blocks:
   - FacF: Contact parameter input used by force model.
 - Why important: Wrong port mapping causes no motion, unrealistic motion, or unstable contact.
 
+## How I figured out the connections
+
+I traced the model in small chains and validated each chain before moving to the next one.
+
+1. Commands to Gripper mapping
+
+
+
+![Commands to Gripper connection](connections/Commands_to_gripper.png)
+
+-  first I checked that finger Z is responsible for the sliding of the the gripper arm .
+- and Gripper q is for lifting purpose 
+
+- Signal check for `qF`
+  - I used the scope to verify `qF` ramps smoothly from low value to its target and then holds.
+  - so i connect it with gripper Q
+
+![qF signal check](connections/qF.png)
+
+- Signal check for `xF`
+  - I verified `xF` switches between two levels at the expected times.
+  - i connect it with finger Z as it first grip the block and at the end it ungrip it .
+
+![xF signal check](connections/xF.png)
+
+- for Post z and Post q I didn't have any idea so I simply connect it with zP and qQ.
+
+2. Box contact outputs to Damper Gripper Force
+- Next, I connected the `Box` contact/frame outputs into the `Damper Gripper Force` block:
+  - `Fa` -> `a`.............................................`Fb` -> `b`
+  -                   OR 
+  - `Fa` -> `b`..............................................`Fb` -> `a`
+
+- we can connect it in both ways as it provides the contact/reference signals required for stable interaction with the gripper.
+
+
+
+![Box to Damper Gripper Force connection](connections/box to damper .png)
+
+3. Damper Gripper Force outputs to Gripper inputs
+- Then I connected `Damper Gripper Force` outputs to the `Gripper` ports:
+  - `Fa` -> `b` input side
+  - `E` -> `Gripper q`
+  - `Fb` -> `a` input side
+  - Remaining chain to `Post q` as required by the model wiring
+- This completed the actuation/feedback path between force shaping and gripper motion.
+
+![Damper Gripper Force to Gripper connection](connections/Damper_Gripper_foce.png)
+
+4. Signal check for `qF`
+- I used the scope to verify `qF` ramps smoothly from low value to its target and then holds.
+- This confirmed the command profile was correct and not disconnected.
+
+5. Rule of bus is simply specify the speed of the rolling belt
+
+      ![bus](connections/bus.png)
+
+6. belt in connections 
+
+      ![belt](./connections/belt.png)
+
+- bus is connected to belt in of commands block
+- In box to belt in block spd is not defined so we connect bus to spd of box to belt in block
+- spd of belt in block is directly connected belt in signal of commands block
+- FacF connected to  Init Box 6-DOF Joint ( provide 6 degree of freedom 3 transatonal and 3 rotaional )
+- F of tranformation belt in connect with plac of box to belt in block and with ctr of belt in block 
+it decides the orinetation and placent of belt 
+- transform of belt in connect with World Frame ( placement of belt) and with B of Init Box 6-DOF Joint block.
+- GOTO( In ) connects with out of box to belt in block (to measure the normal force )
+
+7. similar connections are for belt out 
 
